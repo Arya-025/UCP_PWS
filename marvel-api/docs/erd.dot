@@ -1,0 +1,19 @@
+digraph ERD { rankdir=LR; nodesep=0.5; ranksep=1.1; node [shape=plain,fontname="Helvetica"]; edge [dir=both,fontname="Helvetica",color="#444444"];
+Users [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Users</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">email UK</TD></TR><TR><TD ALIGN="LEFT">password</TD></TR><TR><TD ALIGN="LEFT">role</TD></TR><TR><TD ALIGN="LEFT">refreshToken</TD></TR></TABLE>>];
+ChatLogs [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>ChatLogs</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">userId FK</TD></TR><TR><TD ALIGN="LEFT">question</TD></TR><TR><TD ALIGN="LEFT">answer</TD></TR><TR><TD ALIGN="LEFT">model</TD></TR></TABLE>>];
+Teams [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Teams</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">name UK</TD></TR><TR><TD ALIGN="LEFT">base</TD></TR><TR><TD ALIGN="LEFT">description</TD></TR></TABLE>>];
+Characters [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Characters</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">teamId FK</TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">alias</TD></TR><TR><TD ALIGN="LEFT">type</TD></TR></TABLE>>];
+Movies [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Movies</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT">releaseYear</TD></TR><TR><TD ALIGN="LEFT">synopsis</TD></TR></TABLE>>];
+Comics [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Comics</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT">issue</TD></TR><TR><TD ALIGN="LEFT">releaseYear</TD></TR></TABLE>>];
+Powers [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#c62828"><FONT COLOR="white"><B>Powers</B></FONT></TD></TR><TR><TD ALIGN="LEFT">id PK</TD></TR><TR><TD ALIGN="LEFT">name UK</TD></TR><TR><TD ALIGN="LEFT">description</TD></TR></TABLE>>];
+CharacterMovies [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#f4c7c3"><FONT COLOR="black"><B>CharacterMovies</B></FONT></TD></TR><TR><TD ALIGN="LEFT">characterId PK,FK</TD></TR><TR><TD ALIGN="LEFT">movieId PK,FK</TD></TR></TABLE>>];
+CharacterComics [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#f4c7c3"><FONT COLOR="black"><B>CharacterComics</B></FONT></TD></TR><TR><TD ALIGN="LEFT">characterId PK,FK</TD></TR><TR><TD ALIGN="LEFT">comicId PK,FK</TD></TR></TABLE>>];
+CharacterPowers [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#f4c7c3"><FONT COLOR="black"><B>CharacterPowers</B></FONT></TD></TR><TR><TD ALIGN="LEFT">characterId PK,FK</TD></TR><TR><TD ALIGN="LEFT">powerId PK,FK</TD></TR></TABLE>>];
+Users->ChatLogs [arrowtail=teetee,arrowhead=crowodot]; Teams->Characters [arrowtail=teeodot,arrowhead=crowodot];
+Characters->CharacterMovies [arrowtail=teetee,arrowhead=crowodot];
+Characters->CharacterComics [arrowtail=teetee,arrowhead=crowodot];
+Characters->CharacterPowers [arrowtail=teetee,arrowhead=crowodot];
+CharacterMovies->Movies [arrowtail=crowodot,arrowhead=teetee];
+CharacterComics->Comics [arrowtail=crowodot,arrowhead=teetee];
+CharacterPowers->Powers [arrowtail=crowodot,arrowhead=teetee];
+}
