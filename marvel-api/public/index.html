@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marvel Web Service</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;color:#f4f4f8;background:radial-gradient(circle at 15% 0,#4a0b14 0,transparent 45%),radial-gradient(circle at 100% 20%,#10224a 0,transparent 45%),#0b0c12;background-attachment:fixed}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:#0b0c12cc;border-bottom:3px solid #e62429;position:sticky;top:0;backdrop-filter:blur(8px);z-index:1}
+h1{margin:0;font:900 22px Impact,'Arial Narrow',sans-serif;letter-spacing:3px}h2{margin:36px 0 12px;font-size:20px;border-left:5px solid #e62429;padding-left:10px}
+main{max-width:1040px;margin:auto;padding:24px 16px 48px}
+input,button{font:inherit;padding:12px 16px;border-radius:10px;border:1px solid #30323f;background:#151722;color:inherit}
+input:focus{outline:2px solid #e62429;border-color:transparent}
+button{background:linear-gradient(135deg,#e62429,#9d0d14);border:0;font-weight:600;cursor:pointer;transition:.2s}button:hover{filter:brightness(1.2);transform:translateY(-1px)}button:disabled{opacity:.35;cursor:default;transform:none}
+#reg{background:none;border:1px solid #e62429}
+#auth{max-width:380px;margin:8vh auto;display:grid;gap:12px;padding:32px;background:#12131cee;border:1px solid #2a2c39;border-top:5px solid #e62429;border-radius:18px;box-shadow:0 24px 60px #0009}
+#auth::before{content:"Masuk ke Database\A Jelajahi pahlawan dan penjahat favoritmu";white-space:pre-line;text-align:center;color:#b9bbca;line-height:2}
+#auth::first-line{font-weight:700}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:20px 0}
+.card{margin:0;padding:18px;border-radius:14px;background:linear-gradient(160deg,#1d1f2d,#12131b);border:1px solid #2a2c39;border-top:4px solid #e62429;white-space:pre-line;line-height:1.7;color:#b9bbca;transition:.2s}
+.card:hover{transform:translateY(-4px);border-color:#e62429;box-shadow:0 12px 28px #e6242933}
+.card::first-line{font-size:20px;font-weight:800;color:#fff}
+#log{height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#10111a;border:1px solid #2a2c39;border-radius:14px;padding:16px;margin-bottom:10px}
+#log:empty::before{content:"Halo! Tanyakan apa saja seputar Marvel.";margin:auto;color:#8f91a3}
+#log p{margin:0;padding:10px 14px;max-width:80%;align-self:flex-start;white-space:pre-wrap;background:#232535;border-radius:14px 14px 14px 4px}
+#log p.me{align-self:flex-end;background:#c31d23;border-radius:14px 14px 4px 14px}
+.row{display:flex;gap:10px}.row input{flex:1;min-width:0}#prev,#next{margin:auto}
+#info{text-align:center;color:#ffb4b8}[hidden]{display:none!important}
+</style>
+<header><h1>MARVEL DATABASE</h1><button id="out" hidden>Logout</button></header>
+<main>
+<form id="auth">
+  <input id="name" placeholder="Nama (untuk register)">
+  <input id="email" type="email" placeholder="Email" required>
+  <input id="password" type="password" placeholder="Password (min. 8)" required>
+  <button>Login</button><button type="button" id="reg">Register</button>
+</form>
+<section id="app" hidden>
+  <form class="row" id="find"><input id="q" placeholder="Cari nama atau alias karakter"><button>Cari</button></form>
+  <div id="cards"></div>
+  <div class="row"><button id="prev">‹ Sebelumnya</button><button id="next">Berikutnya ›</button></div>
+  <h2>Marvel Assistant</h2>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="chat"><input id="msg" maxlength="1000" placeholder="Tanya seputar Marvel" required><button>Kirim</button></form>
+</section>
+<p id="info" role="status"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let page = 1, total = 0;
+const store = {
+  get: (k) => sessionStorage.getItem(k),
+  save: (d) => { sessionStorage.setItem('access', d.accessToken); sessionStorage.setItem('refresh', d.refreshToken); }
+};
+async function api(path, method = 'GET', body, retry = true) {
+  const r = await fetch('/api' + path, {
+    method, body: body && JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(store.get('access') && { Authorization: 'Bearer ' + store.get('access') }) }
+  });
+  if (r.status === 401 && retry && store.get('refresh') && !path.startsWith('/auth')) {
+    try { store.save(await api('/auth/refresh', 'POST', { refreshToken: store.get('refresh') }, false)); }
+    catch (e) { sessionStorage.clear(); show(); throw e; }
+    return api(path, method, body, false);
+  }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.errors?.join(', ') || d.message);
+  return d;
+}
+const run = async (fn) => { $('info').textContent = ''; try { await fn(); } catch (e) { $('info').textContent = e.message; } };
+function add(parent, cls, text) {
+  const el = document.createElement('p');
+  el.className = cls; el.textContent = text; // textContent: aman dari XSS
+  parent.append(el); return el;
+}
+async function load() {
+  const d = await api(`/characters?limit=8&page=${page}&search=${encodeURIComponent($('q').value)}`);
+  total = d.meta.total;
+  $('cards').replaceChildren();
+  for (const c of d.data) add($('cards'), 'card', `${c.alias || c.name}\n${c.name} · ${c.type}\nTim: ${c.team?.name || '-'}\nKekuatan: ${c.powers.map((p) => p.name).join(', ') || '-'}`);
+  if (!d.data.length) add($('cards'), '', 'Karakter tidak ditemukan.');
+  $('prev').disabled = page <= 1;
+  $('next').disabled = page * 8 >= total;
+}
+async function show() {
+  const on = !!store.get('access');
+  $('auth').hidden = on; $('app').hidden = $('out').hidden = !on;
+  $('log').replaceChildren();
+  if (!on) return;
+  await load();
+  for (const h of (await api('/chat/history')).data.reverse()) { add($('log'), 'me', h.question); add($('log'), '', h.answer); }
+  $('log').scrollTop = $('log').scrollHeight;
+}
+const creds = () => ({ email: $('email').value, password: $('password').value });
+$('auth').onsubmit = (e) => { e.preventDefault(); run(async () => { store.save(await api('/auth/login', 'POST', creds())); $('password').value = ''; await show(); }); };
+$('reg').onclick = () => run(async () => { await api('/auth/register', 'POST', { name: $('name').value, ...creds() }); $('info').textContent = 'Akun dibuat, silakan login.'; });
+$('out').onclick = () => run(async () => { try { await api('/auth/logout', 'POST'); } finally { sessionStorage.clear(); await show(); } });
+$('find').onsubmit = (e) => { e.preventDefault(); page = 1; run(load); };
+$('prev').onclick = () => { page--; run(load); };
+$('next').onclick = () => { page++; run(load); };
+$('chat').onsubmit = (e) => {
+  e.preventDefault();
+  const message = $('msg').value.trim(), button = e.target.querySelector('button');
+  if (!message) return;
+  run(async () => {
+    button.disabled = true;
+    add($('log'), 'me', message);
+    const wait = add($('log'), '', 'Mengetik…');
+    try {
+      wait.textContent = (await api('/chat', 'POST', { message })).data.answer;
+      $('msg').value = '';
+    } catch (err) { wait.remove(); throw err; }
+    finally { button.disabled = false; $('log').scrollTop = $('log').scrollHeight; }
+  });
+};
+run(show);
+</script>
+</html>
